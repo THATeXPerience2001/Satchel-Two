@@ -2,8 +2,8 @@
 ## Making homework... Slightly less infuriating!
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/e575b63d-71b6-4853-8187-84cabb63a74e">
-  <source media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/8b6f41d6-483b-4ce7-b5d5-040cd317e9e0">
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/da70fd7b-a8e1-4a6d-a5fd-f1f6cb22fc53">
+  <source media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/593a6f98-4198-402d-9958-98124baa56d3">
   <img alt="Fallback image description" src="default-image.png">
 </picture>
 
@@ -16,8 +16,8 @@ Please go check the [Support Page](https://github.com/THATeXPerience2001/Satchel
 
 ## Hardware requirements
 - Any X86-64 or ARM64* Processor made in the last decade
-- 200MB RAM Free
-- 2GB Free Space
+- 128 MB RAM Free
+- 1GB Free Space
 
 *ARM64 only supports Linux and MacOS
 
@@ -30,8 +30,8 @@ If you want a written guide: [https://github.com/THATeXPerience2001/Satchel-Two/
 
 ## Some quick stats
 
-- Uses under 200 Megabytes of RAM on average, for a comparison; Supermium 144.0 with uBlock Origin Lite and just Satchel:One open uses about 320 Megabytes
-- Fetches 30 assignments with 10Mbps Wi-Fi in under 6 seconds
+- Uses under 128 Megabytes of RAM on average across all platforms. For a comparison; Supermium 144.0 with uBlock Origin Lite and just Satchel:One open uses about 320 Megabytes
+- Fetches 30 assignments with 10Mbps Wi-Fi in under 6 seconds, fetches with no changes are instantaneous.
 - Works on Windows 7 - 11, MacOS 10.13 - 27 (ARM and X86_64) and basically any Linux distro that runs Python 3.15 or newer
 - Has ZERO private telemetry data WHATSOEVER, this program tracks nothing!
 
@@ -51,7 +51,7 @@ This project is **100% hand coded** without any use of AI in the code whatsoever
 - Andrew Clarke for TkinterWeb
 - Tom Schimansky for CustomTKinter!
 - Federico Spada for the continued Custom2Kinter!
-- Apple for their SF Pro fonts!
+- Jeffrey 'Alex' Clark for Pillow!
 - WhiteBox for their Packages app for Mac!
 - NullSoft for their amazing installer!
 - Team:Satchel for their awesome API!
