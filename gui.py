@@ -8,26 +8,22 @@ print(r" /        \/ __ \|  | \  \___|   Y  \  ___/|  |__ /\   |    |   \     ( 
 print(r"/_______  (____  /__|  \___  >___|  /\___  >____/ \/   |____|    \/\_/ \____/  ")
 
 print("Satchel:Two CONSOLE")
-print("Version: 1.1a - Backpack")
+print("Version: 1.2a - Bucket")
 
 # Library Setup
 
 try:
-    from tkinter import *
+    import tkinter as tk
     import customtkinter as ctk
-    import icalendar
     from PIL import Image, ImageFile
     import urllib.request
     import sys
     import os
-    import ssl
     import re
     import pandas as pd
     from pathlib import Path
     import tkinterweb
     from tkinterweb import HtmlFrame
-    import infolib
-    import fetchlib2 as fetchlib
     import homeworklib
     import base64
     import requests
@@ -48,9 +44,11 @@ requests.packages.urllib3.disable_warnings()
 opener = urllib.request.build_opener()
 opener.addheaders = [('User-agent', 'Mozilla/5.0')]
 urllib.request.install_opener(opener)
-deftheme = str(dir + "/breaktime.json")
+deftheme = str(dir + "/lunchtime.json")
 ctk.set_default_color_theme(deftheme)
 hw = homeworklib.homework()
+global testmode
+testmode = False
 tkinterweb.utilities.DARK_STYLE = """
 /* Additional stylesheet to be loaded whenever dark mode is enabled. */
 /* Display properties document body. */
@@ -83,12 +81,12 @@ INPUT[type="submit"],INPUT[type="button"], INPUT[type="reset"], BUTTON {
 # Setting directories and DPI Scaling
 
 if sys.platform == "win32":
-    os.system(r'mkdir "%userprofile%\Documents\SatchelTwo"')
-    os.system(r'mkdir "%userprofile%\Documents\SatchelTwo\Download"')
+    os.system(rf'mkdir "%userprofile%\Documents\SatchelTwo" > NUL 2>&1')
+    os.system(rf'mkdir "%userprofile%\Documents\SatchelTwo\Download" > NUL 2>&1')
     ctk.deactivate_automatic_dpi_awareness()
 else:
-    os.system("mkdir ~/SatchelTwo/")
-    os.system("mkdir ~/SatchelTwo/Download/")
+    os.system(rf"mkdir ~/SatchelTwo/ > {os.devnull} 2>&1")
+    os.system(rf"mkdir ~/SatchelTwo/Download/ > {os.devnull} 2>&1")
 
 # Windows uses a different file structure
 
@@ -113,11 +111,15 @@ else:
 
 if os.path.isfile("config.yaml") == False:
     with open("config.yaml", "w") as conf:
-        yaml.safe_dump({'currentTheme': 'Light', 'key': None, 'photoEnabled': True, 'nameEnabled': True, 'htmlScale': 1, 'dpiScalingEnabled': False}, conf)
+        yaml.safe_dump({'currentTheme': 'Light', 'key': None, 'photoEnabled': True, 'nameEnabled': True, 'htmlScale': 1, 'dpiScalingEnabled': False, 'prevAssignments': 0}, conf)
         conf.close()
 
 with open("config.yaml", "r") as conf:
     s2config = yaml.safe_load(conf)
+    if s2config == None:
+        with open("config.yaml", "w") as conf:
+                yaml.safe_dump({'currentTheme': 'Light', 'key': None, 'photoEnabled': True, 'nameEnabled': True, 'htmlScale': 1, 'dpiScalingEnabled': False, 'prevAssignments': 0}, conf)
+                conf.close()
     conf.close()
 
 # Settings window
@@ -128,8 +130,9 @@ def openSettings():
         s2config = yaml.safe_load(conf)
 
     # Toggling the profile photo
+    # These write to the YAML config
     
-    def togglePhoto():
+    def togglePhoto(value):
         with open("config.yaml", "r") as conf:
             s2config = yaml.safe_load(conf)
             if s2config["photoEnabled"] == False:
@@ -142,7 +145,9 @@ def openSettings():
                     yaml.safe_dump(s2config, conf)
         conf.close()
 
-    def toggleName():
+    # Toggling the name badge in the main UI    
+
+    def toggleName(value):
         with open("config.yaml", "r") as conf:
             s2config = yaml.safe_load(conf)
             if s2config["nameEnabled"] == False:
@@ -155,7 +160,8 @@ def openSettings():
                     yaml.safe_dump(s2config, conf)
         conf.close()
 
-    # Fix for inconsistent decimal values with CTkSlider
+    # Adjusting the scale of the HTML Viewer
+    # And a fix for inconsistent decimal values with CTkSlider
 
     def adjustScale(value):
         if value == (1.2999999999999998):
@@ -174,21 +180,18 @@ def openSettings():
     # Config for Settings/About window
 
     about = ctk.CTkToplevel(root)
-    about.configure(fg_color=("#ffffff", "#232323"))
     about.title("Satchel:Two Settings")
     about.geometry("640x340")  
     about.resizable(False, False)
     appearance = ctk.get_appearance_mode()
-    if appearance == "Dark":
-        aLg = ctk.CTkImage(dark_image = Image.open(str(dir + "/Assets/newlogotransparent.png")), size = (128,80))
-        aBox = ctk.CTkImage(dark_image = Image.open(str(dir + "/Assets/aboutboxdark.png")), size = (300,320))
-        icon = PhotoImage(file = dir + "/Assets/Dark.png")
-        root.iconphoto(True, icon)
+    if appearance == "dark":
+        aLg = ctk.CTkImage(dark_image = str(dir + "/Assets/newlogotransparent.png"), size = (128,80))
+        aBox = ctk.CTkImage(dark_image = str(dir + "/Assets/aboutboxdark.png"), size = (300,320))
+        about.wm_iconphoto(True, tk.PhotoImage(file = dir + "/Assets/Dark.png"))
     else:
-        aLg = ctk.CTkImage(light_image = Image.open(str(dir + "/Assets/newlogotransparent.png")), size = (128,80))
-        aBox = ctk.CTkImage(light_image = Image.open(str(dir + "/Assets/aboutboxlight.png")), size = (300,320))
-        icon = PhotoImage(file = dir + "/Assets/Light.png")
-        root.iconphoto(True, icon)
+        aLg = ctk.CTkImage(light_image = str(dir + "/Assets/newlogotransparent.png"), size = (128,80))
+        aBox = ctk.CTkImage(light_image = str(dir + "/Assets/aboutboxlight.png"), size = (300,320))
+        about.wm_iconphoto(True, tk.PhotoImage(file = dir + "/Assets/Dark.png"))
     if s2config["photoEnabled"] == False:
         photoOn = ctk.StringVar(value="false")
     else:
@@ -197,36 +200,41 @@ def openSettings():
         nameOn = ctk.StringVar(value="false")
     else:
         nameOn = ctk.StringVar(value="true")
-    photoOn = ctk.CTkSwitch(about, text="Show Profile Photo", command=togglePhoto, variable=photoOn, onvalue="true", offvalue="false", button_color=("#eeeeee", "#323232"), button_hover_color=("#dddddd", "#434343"), progress_color=("#6472CD"))
-    nameOn = ctk.CTkSwitch(about, text="Show Name", command=toggleName, variable=nameOn, onvalue="true", offvalue="false", button_color=("#eeeeee", "#323232"), button_hover_color=("#dddddd", "#434343"), progress_color=("#6472CD"))
+    photoOn = ctk.CTkSwitch(about, text="Show Profile Photo", command=togglePhoto, variable=photoOn, onvalue="true", offvalue="false", button_color=("#eeeeee", "#323232"), button_hover_color=("#dddddd", "#434343"), fg_color_checked=("#6472CD"))
+    nameOn = ctk.CTkSwitch(about, text="Show Name", command=toggleName, variable=nameOn, onvalue="true", offvalue="false", button_color=("#eeeeee", "#323232"), button_hover_color=("#dddddd", "#434343"), fg_color_checked=("#6472CD"))
     htmlscaletext = ctk.CTkLabel(about, text="Assignment Viewer Text Scale", fg_color="transparent")
     htmlScaleslider = ctk.CTkSlider(about, from_=1, to=2, number_of_steps=10, command=adjustScale, button_color=("#eeeeee", "#323232"), button_hover_color=("#dddddd", "#434343"), progress_color=("#6472CD"),)
+    buttonaccount = ctk.CTkButton(about, text = "Log Out", command = lambda: login(startup=False), fg_color=("#eeeeee", "#6D78CF"), bg_color = ("#ffffff", "#323232"), hover_color = ("#F0EEE5", "#6472CD"), text_color = ("#232323", "#ffffff"))
     with open("config.yaml", "r") as conf:
         s2config = yaml.safe_load(conf)
         htmlScaleslider.set(s2config["htmlScale"])
     conf.close()
-    aboutLogo = ctk.CTkLabel(about, image = aLg, text="", fg_color=("transparent"))    
-    aboutBox = ctk.CTkLabel(about, image = aBox, text="", fg_color=("transparent"))
-    aboutText = ctk.CTkLabel(about, text="Satchel:Two", fg_color=("transparent"))
-    aboutVersion = ctk.CTkLabel(about, text = "Version 1.1a - Backpack", fg_color=("transparent"))
-    aboutUs = ctk.CTkLabel(about, text = "Made in the UK by ProjectSCR", fg_color=("transparent"))
+    aboutLogo = ctk.CTkLabel(about, image = aLg, text="", fg_color=("transparent"), bg_color="transparent")    
+    aboutBox = ctk.CTkLabel(about, image = aBox, text="", fg_color=("transparent"), bg_color="transparent")
+    aboutText = ctk.CTkLabel(about, text="Satchel:Two", fg_color=("transparent"), bg_color="transparent")
+    aboutVersion = ctk.CTkLabel(about, text = "Version 1.2a - Bucket", fg_color=("transparent"), bg_color="transparent")
+    aboutUs = ctk.CTkLabel(about, text = "Coded by Aaron McCormick", fg_color=("transparent"), bg_color="transparent")
     if sys.platform == "win32" or sys.platform == "linux":
         aboutSettingsTitle = ctk.CTkLabel(about, text = "Settings", fg_color=("transparent"), font=robototitle)
     else:
         aboutSettingsTitle = ctk.CTkLabel(about, text = "Settings", fg_color=("transparent"), font=sfprotitle)
-    aboutSettingsText = ctk.CTkLabel(about, text = "These options require a restart of Satchel:Two", fg_color=("transparent"))
-    aboutLogo.place(x = 480, y = 120, anchor = CENTER)
+    aboutSettingsText = ctk.CTkLabel(about, text = "Some of these options require a restart of Satchel:Two", fg_color=("transparent"), wraplength=250, justify="left")
+    
+    # Placing all of the defined widgets
+    
+    aboutLogo.place(x = 480, y = 120, anchor = tk.CENTER)
     aboutLogo.lift()
-    aboutUs.place(x = 480, y = 180, anchor = CENTER)
-    aboutText.place(x = 480, y = 200, anchor = CENTER)
-    aboutVersion.place(x = 480, y = 220, anchor = CENTER)
-    aboutBox.place(x = 480, y = 170, anchor = CENTER)
-    photoOn.place(x = 100, y = 80, anchor = CENTER)
-    nameOn.place(x = 81, y = 105, anchor = CENTER)
-    htmlScaleslider.place(x = 121, y = 170, anchor = CENTER)
-    htmlscaletext.place(x = 110, y = 140, anchor = CENTER)
-    aboutSettingsText.place(x = 150, y = 300, anchor = CENTER)
-    aboutSettingsTitle.place(x = 75, y = 20, anchor = CENTER)
+    aboutUs.place(x = 480, y = 180, anchor = tk.CENTER)
+    aboutText.place(x = 480, y = 200, anchor = tk.CENTER)
+    aboutVersion.place(x = 480, y = 220, anchor = tk.CENTER)
+    aboutBox.place(x = 480, y = 170, anchor = tk.CENTER)
+    photoOn.place(x = 100, y = 80, anchor = tk.CENTER)
+    nameOn.place(x = 78, y = 105, anchor = tk.CENTER)
+    htmlScaleslider.place(x = 121, y = 170, anchor = tk.CENTER)
+    htmlscaletext.place(x = 115, y = 140, anchor = tk.CENTER)
+    buttonaccount.place(x = 115, y = 220, anchor = tk.CENTER)
+    aboutSettingsText.place(x = 140, y = 300, anchor = tk.CENTER)
+    aboutSettingsTitle.place(x = 70, y = 20, anchor = tk.CENTER)
     aboutBox.lower()
     aboutText.lift()
     aboutUs.lift()
@@ -251,43 +259,39 @@ def throwError(code):
     eBadApi = ctk.CTkLabel(errorwin, text = "Your API key is invalid! CODE = FOOLISHNESS", bg_color=("#ffffff", "#232323"))
     eExpired = ctk.CTkLabel(errorwin, text = "Your token has expired! CODE = SOURMILK", bg_color=("#ffffff", "#232323"))
     eBadApin = ctk.CTkLabel(errorwin, text = "You didn't put in anything! CODE = SILLY", bg_color=("#ffffff", "#232323"))
-    pHwFetched = ctk.CTkLabel(errorwin, text = "Homework has been fetched!",bg_color=("#ffffff", "#232323")) 
     if code == "badGateway":
-        ebadGateway.place(x = 180, y = 40, anchor = CENTER)
-        tryagain.place(x = 180, y = 80, anchor = CENTER)
+        ebadGateway.place(x = 180, y = 40, anchor = tk.CENTER)
+        tryagain.place(x = 180, y = 80, anchor = tk.CENTER)
         print("ERROR: HTTP 502 - Bad Gateway") 
     if code == "network":
-        eNetwork.place(x = 180, y = 40, anchor = CENTER)
-        tryagain.place(x = 180, y = 80, anchor = CENTER) 
+        eNetwork.place(x = 180, y = 40, anchor = tk.CENTER)
+        tryagain.place(x = 180, y = 80, anchor = tk.CENTER) 
         print("ERROR: Network issue detected!")
     if code == "critical":
-        eCritical.place(x = 180, y = 40, anchor = CENTER)
-        endmain.place(x = 180, y = 80, anchor = CENTER)
+        eCritical.place(x = 180, y = 40, anchor = tk.CENTER)
+        endmain.place(x = 180, y = 80, anchor = tk.CENTER)
         root.destroy()
         print("CRITICAL FAILURE DETECTED! Terminating...")
         raise Exception("Satchel:Two has encountered an unrecoverable error and has been closed.")
     if code == "badApi":
-        eBadApi.place(x = 180, y = 40, anchor = CENTER)
-        relog.place(x = 180, y = 80, anchor = CENTER)
+        eBadApi.place(x = 180, y = 40, anchor = tk.CENTER)
+        relog.place(x = 180, y = 80, anchor = tk.CENTER)
         print("ERROR: Bad API token!")
     if code == "expired":
-            eExpired.place(x = 180, y = 40, anchor = CENTER)
-            relog.place(x = 180, y = 80, anchor = CENTER)
-            print("ERROR: Expired token!")
+        eExpired.place(x = 180, y = 40, anchor = tk.CENTER)
+        relog.place(x = 180, y = 80, anchor = tk.CENTER)
+        raise Exception("ERROR: Expired token!")
     if code == "badApin":
-        eBadApin.place(x = 180, y = 40, anchor = CENTER)
-        relog.place(x = 180, y = 80, anchor = CENTER)
+        eBadApin.place(x = 180, y = 40, anchor = tk.CENTER)
+        relog.place(x = 180, y = 80, anchor = tk.CENTER)
         print("ERROR: No API token recieved!")
-    if code == "hwFetched":
-        pHwFetched.place(x = 180, y = 40, anchor = CENTER)
-        close.place(x = 180, y = 80, anchor = CENTER)
+        
 
-# Basic login function that also validates the Print Homework URL before extracting the API Token.
+# Login function that also validates the Print Homework URL before extracting the API Token.
 
 def login(startup):
     ok = False
     buttonsatchelone.configure(state = "disabled")
-    imagetoolbar.lift()
     buttonsatchelone.lift()
     buttonhandin.lift()
     buttonassignments.configure(state = "disabled")
@@ -301,14 +305,14 @@ def login(startup):
     # do anything with it. ¯\_(ツ)_/¯
     with open("config.yaml", "r") as conf:
             s2config = yaml.safe_load(conf)
-            
+
     if startup == True and s2config["key"] != None:
         apitoken = s2config["key"]
     elif startup != True:
-        loginprompt = ctk.CTkInputDialog(title = "Satchel:Two Login", text = "Welcome back! Please enter your Print Homework URL to log in.", fg_color=("#ffffff", "#232323"), button_fg_color = "#6D78CF", button_hover_color = "#4D589C")
+        loginprompt = ctk.CTkInputDialog(title = "Satchel:Two Login", text = "Welcome back! Please enter your Print Homework URL to log in.", fg_color=("#ffffff", "#232323"))
         apitoken = loginprompt.get_input()
     else:
-        loginprompt = ctk.CTkInputDialog(title = "Satchel:Two Login", text = "Welcome back! Please enter your Print Homework URL to log in.", fg_color=("#ffffff", "#232323"), button_fg_color = "#6D78CF", button_hover_color = "#4D589C")
+        loginprompt = ctk.CTkInputDialog(title = "Satchel:Two Login", text = "Welcome back! Please enter your Print Homework URL to log in.", fg_color=("#ffffff", "#232323"))
         apitoken = loginprompt.get_input()
     
     global printhwurl
@@ -322,6 +326,8 @@ def login(startup):
         apitoken = ""
         buttonassignments.configure(state = "disabled")
         throwError("badApin")
+    elif apitoken == "TEST":
+        apitoken = "TEST"
     else:
         # Decoding the 3 variants of the url to obtain the api token.
         # Issue #10 patched by changing method.
@@ -345,25 +351,33 @@ def login(startup):
         if sdttkn:
             studenttoken = sdttkn.group(1)
         apitoken = auth
-
+ 
+    global testmode
 
     # Checks if the input is nothing to avoid a type error.
     if len(apitoken) < 1:
         apitoken = ""
         buttonassignments.configure(state = "disabled")
         throwError("badApin")
-
+    
     else:   # If it passes, check if it's divisible by 4 so it can be base64 decoded.
         if len(apitoken) % 4 != 0:
             apitoken = ""
             buttonassignments.configure(state = "disabled")
             throwError("badApi")
         else:
-            decoded = dec
+            if apitoken == "TEST":
+                testmode = True
+            else:
+                decoded = dec
 
-            # Checks if the decoded token begins with user_id to verify it's valid.
-
-            if "user_id" in dec == False:
+            # Checks if the decoded token begins with user_id to verify it's valid,
+            # or if the software is enabling test mode.
+            if testmode == True:
+                print("TEST MODE ACTIVE - API DISABLED")
+                buttonassignments.configure(state = "disabled")
+                userinfo = "TEST"
+            elif "user_id" in dec == False:
                 apitoken = ""
                 throwError("badApi")
                 buttonassignments.configure(state = "disabled")
@@ -374,47 +388,58 @@ def login(startup):
                 buttonassignments.configure(state = "disabled")
             else:
                 print("Logged in OK!")
-                buttonassignments.configure(state = "enabled")
-                uinf = infolib.getinfo()
-                userinfo = uinf.fetchinfo(myprinthwurl = printhwurl)
+                buttonassignments.configure(state = "normal")
+                uinf = homeworklib.homework()
+                userinfo = uinf.getInfo(myprinthwurl = printhwurl)
 
-                # Interfacing with the API to fetch the student name and avatar    
+                # Interfacing with the API to fetch the student name and avatar
 
                 global forename
                 global surname
                 global fullname
 
-                forename = userinfo[0]
-                surname = userinfo[1]
-                avatar = userinfo[2]
-                fullname = (forename + " " + surname)
+                # Accounting for test mode
 
-                with open("config.yaml", "r") as conf:
-                    s2config = yaml.safe_load(conf)
-                with open("config.yaml", "w") as conf:
-                    s2config["key"] = str(printhwurl)
-                    yaml.safe_dump(s2config, conf)
+                if userinfo != "TEST":
+                    forename = userinfo[0]
+                    surname = userinfo[1]
+                    avatar = userinfo[2]
+                    fullname = (forename + " " + surname)
+                else:
+                    forename = "Test"
+                    surname = "Mode"
+                    avatar = (dir + "/Assets/light.png")
+                    fullname = (forename + " " + surname)
+
+                if userinfo != "TEST":
+                    with open("config.yaml", "r") as conf:
+                        s2config = yaml.safe_load(conf)
+                    with open("config.yaml", "w") as conf:
+                        s2config["key"] = str(printhwurl)
+                        yaml.safe_dump(s2config, conf)
                 
-
                 # Reporting back to the debug log and updating UI for user
 
                 print("Welcome back,", forename, surname, "!")
-                urllib.request.urlretrieve(avatar, dldir + "avatar.jpeg")
-                avtr = ctk.CTkImage(Image.open(str(dldir + "avatar.jpeg")), size=(96,136))
+                if userinfo == "TEST":
+                    avtr = ctk.CTkImage(light_image=avatar, width=96, height=136)
+                else:
+                    urllib.request.urlretrieve(avatar, dldir + "avatar.jpeg")
+                    avtr = ctk.CTkImage(light_image=(str(dldir + "avatar.jpeg")), width=90, height=130)
                 name = ctk.CTkLabel(root, text = fullname, text_color=("#232323", "#ffffff"), corner_radius=6, width = 140, height = 45, wraplength = 120, bg_color = ("#6472CD", "#384079"), fg_color=("#ffffff", "#232323"))
-                avatarframe = ctk.CTkFrame(root, border_color = "#ffffff", border_width = 2, corner_radius=6, width = 100, height = 140, bg_color="#5D67B4")
-                avatarpic = ctk.CTkLabel(avatarframe, image = avtr, text="")
+                avatarframe = ctk.CTkFrame(root, border_color = ("#ffffff", "#232323"), border_width = 5, corner_radius=6, width = 100, height = 140, bg_color=("#5D67B4","#384079"))
+                avatarpic = ctk.CTkLabel(avatarframe, image = avtr, text="", border_spacing=0)
                 if s2config["photoEnabled"] == True:
-                    avatarframe.place(x = 80, y = 360, anchor=CENTER)
-                    avatarpic.place(x = 50, y = 70, anchor=CENTER)
+                    avatarframe.place(x = 80, y = 360, anchor=tk.CENTER)
+                    avatarpic.place(x = 50, y = 70, anchor=tk.CENTER)
                 if s2config["nameEnabled"] == True:
-                    name.place(x = 80, y = 460, anchor=CENTER)
+                    name.place(x = 80, y = 460, anchor=tk.CENTER)
                 name.lift()
                 conf.close()
                 root.update()
     
     
-# The incredibly long system to fetch all of the assignments
+# The incredibly long and sort of unoptimised function to fetch all of the assignments
 
 def assignments():
     # Getting the UI ready
@@ -424,7 +449,7 @@ def assignments():
     greeting.destroy()
     htmlviewer.load_url("about:blank")
     pleasewait = ctk.CTkLabel(root, text = "Please wait... Downloading assignments...", text_color = ("#232323", "#ffffff"), bg_color=("#ffffff", "#232323"))
-    pleasewait.place(x = 480, y = 300, anchor = CENTER)
+    pleasewait.place(x = 480, y = 300, anchor = tk.CENTER)
     pleasewait.place(aboveThis = None)
     root.update()
 
@@ -457,7 +482,6 @@ def assignments():
     response = requests.get(url, headers=headers, params=params, verify = False)
     # Getting the response headers to extract the calendar token
 
-
     # Raise an exception for HTTP errors
     response.raise_for_status()
 
@@ -468,12 +492,11 @@ def assignments():
     upi = data.get("user_private_infos", [{}])[0]
 
     # Passing the calendar url into the fetchlib library to setup the calendar, similar to fetch.py from the CLI
-
     calendartoken = upi.get("calendar_token")
     calendarurl = ("https://api.satchelone.com/icalendars.ics?token=" + str(calendartoken))
     
-    hwt = fetchlib.fetchhw()
-    homeworktemp = hwt.apifetch(apiurl=calendarurl)
+    hwt = homeworklib.homework()
+    hwt.getCalendar(apiurl=calendarurl)
 
     # Setting encoding because Windows hates me still
 
@@ -484,41 +507,71 @@ def assignments():
     uid_list = df["UID"].tolist()
     global summarylist
     summarylist = df["Homework Title"].tolist()
+
+    # Messing with self created assignments
+
+    #selfassign = os.listdir(dldir)
+    #for item in selfassign:
+    #    if item.endswith(".html") and item.startswith("S"):
+    #        print(str(item))
+    #        print(str(item.split("S")[1]))
+    #        uid_list.append(str(item))
+    #        summarylist.append(str(item.split("S")))
+            
+
     urllist = df["URL"].tolist()
+    # Exceptions for weird assignment types
     for x in urllist:
         if "quizzes" in x:
             quizno = urllist.index(x)
             uid_list[quizno] = str("Q" + str(uid_list[quizno]))
+        if "class-tests" in x:
+            testno = urllist.index(x)
+            uid_list[testno] = str("CT" + str(uid_list[testno]))
 
-    # Cleaning up the downloads DIR to prevent an infinite ammount of HTML's
+    # Deleting all the assignments that are no longer present
+    # and preserving assignments to avoid redownloading
+    # as well as more self made assignment testing
 
     todelete = os.listdir(dldir)
 
     for item in todelete:
-        if item.endswith(".html"):
-            if item.startswith("S") == False: # Specifically here for future plans for self created assignments
-                os.remove(os.path.join(dldir, item))
+        if item.endswith(".html") and item.startswith("S") == False and str(item.removesuffix(".html")) in uid_list == False:
+            os.remove(os.path.join(dldir, item))
+
+    # Preparing to download assignments
 
     count = 0
-
-    # Initialising the downloads
-
     global downloads
     downloads = []
 
-    # attempt to download all the homework files as HTML's
+    # Attempt to download all the homework files as HTML's
 
     try:
         while count < (len(uid_list)):
-            print("Downloading assignment:", count)
+            print(f"\rDownloading assignment:", count, end="", flush=True)
             uid_current = str(uid_list[count])
             if "Q" in uid_current:
                 uid_current = uid_current.replace("Q", "")
-                assignment = hw.getHomework(uid_current, printhwurl, dldir, True)
+                assignment = hw.getHomework(uid_current, printhwurl, dldir, "quizzes") # Accounting for quizzes
+            elif "CT" in uid_current:
+                uid_current = uid_current.replace("CT", "")
+                assignment = hw.getHomework(uid_current, printhwurl, dldir, "class_tests") # Accounting for class tests
+            elif uid_current.startswith("S"):
+                assignment = hw.getHomework(uid_current, printhwurl, dldir, "self") # Accounting for self made assignments
             else:
-                assignment = hw.getHomework(uid_current, printhwurl, dldir, False)
-            downloads.append(uid_current + ".html")
+                assignment = hw.getHomework(uid_current, printhwurl, dldir, "homeworks") # Regular assignments
+            
+            if assignment[5] == "00000000": # Handling deleted or unavailable assignments
+                downloads.append("00000000.html")
+            elif assignment == "SELFMADE":
+                downloads.append(uid_current + ".html") # Even more selfmade accounting
+            else:
+                downloads.append(uid_current + ".html") # This is literally the same as the previous - why? Idk. 
+                   
             count = count + 1
+
+        print()
         print("Todos fetched successfully!")
         global ok
         ok = True
@@ -553,14 +606,10 @@ def assignments():
     # Stop the UI after updating
     pleasewait.destroy()
     root.update()
-    assignmentslist = ctk.CTkOptionMenu(root, values = summarylist, command=assignments_callback, width = 140, height = 20, fg_color = ("#FFFFFF", "#232323"), button_color = "#6472CD", button_hover_color = "#4D589C", bg_color = ("#6472CD", "#444D8B"), dropdown_fg_color = ("#FFFFFF", "#232323"), dropdown_hover_color = "#ADADAD", text_color = ("#000000", "#FFFFFF" ), dynamic_resizing=False, hover = False)
-    assignmentslist.place(x = 80, y = 500, anchor = CENTER) 
     if ok == True:
-        throwError("hwFetched") # Uses the throwError as a leftover function but less complicated
         htmlviewer.load_file(dldir + (downloads[0]))
         buttonsatchelone.configure(state = "disabled")
         buttonhandin.configure(state = "disabled")
-        imagetoolbar.lift()
         buttonsatchelone.lift()
         buttonhandin.lift()
         buttoncreatehw.lift()
@@ -568,30 +617,56 @@ def assignments():
         summarypos = 0
         htmlviewer.load_url("about:blank")
         root.update()
-    buttonassignments.configure(state = "enabled")
-    buttonabout.configure(state = "enabled")
-    root.update()
+
+        # Show a toast to say that assignments have finished downloading
+        if sys.platform == "win32" or sys.platform == "linux":
+            pHwFetched = ctk.CTkToast(None, title = "Satchel:Two", text = "Homework has been fetched!", fg_color=("#ffffff", "#232323"), fg_color_header="#6472CD", duration=5000) 
+        else:
+            pHwFetched = ctk.CTkToast(None, title = "Satchel:Two", text = "Homework has been fetched!", fg_color=("#ffffff", "#232323"), fg_color_header="#6472CD", duration=5000, anchor="ne") 
+        pHwFetched.show()
+        
+        buttonassignments.configure(state = "normal")
+        buttonabout.configure(state = "normal")
+        for widget in assignmentsframe.winfo_children():
+            widget.destroy()
+
+        for x in summarylist:
+            item_frame = ctk.CTkFrame(master=assignmentsframe, border_color=("#ffffff", "#232323"), border_width=0, fg_color=("#ffffff", "#232323"))
+            item_frame.pack(padx=5, pady=3, fill="x")
+
+            assignmentitem = ctk.CTkButton(item_frame, text=x, height=50, bg_color=("#ffffff", "#232323"), fg_color = ("#6472CD", "#444D8B"), hover_color = ("#444D8B"), anchor = tk.CENTER, wraplength=150, justify="left")
+            assignmentitem.pack(fill="x", padx=5, pady=5)
+            assignmentitem.configure(command = lambda assignmentselection = x: assignments_callback(choice=assignmentselection))
+
+        with open("config.yaml", "w") as conf:
+            s2config["prevAssignments"] = len(uid_list)
+            yaml.safe_dump(s2config, conf)
+            conf.close()
+
+        assignmentcounter.configure(text = ("Assignments:", len(uid_list)))
+
+        root.update()
    
 # Creating a callback for the assignments list
 
-def assignments_callback(choice):
+def assignments_callback(choice) -> None:
     global summarypos
     global currentstatus
     global currentid
     summarypos = summarylist.index(choice)
     selection = downloads[summarypos]
     currentid = selection[:-5]
-    buttonsatchelone.configure(state = "enabled") # Patched Issue 7
+    buttonsatchelone.configure(state = "normal") # Patched Issue 7
     currentstatus = hw.getTodos(myprinthwurl=printhwurl, taskid=currentid)
-    if currentstatus[1] == True:
-        buttonhandin.configure(state = "enabled", text = "Withdraw Assignment") #If the assignment is handed in, withdraw it.
-    else:
-        buttonhandin.configure(state = "enabled", text = "Hand In Assignment") #If the assignmnet is outstanding, hand it in.
+    if currentstatus == [None, None]:
+        buttonhandin.configure(state = "disabled", text = "Network Error")
+    elif currentstatus[1] == True:
+        buttonhandin.configure(state = "normal", text = "Withdraw Assignment") #If the assignment is handed in, withdraw it.
+    elif currentstatus[1] == False:
+        buttonhandin.configure(state = "normal", text = "Hand In Assignment") #If the assignmnet is outstanding, hand it in.
     htmlviewer.load_file(dldir + selection)
-    imagetoolbar.lift()
     buttonsatchelone.lift()
     buttonhandin.lift()
-    whydoesntthisworknormally()
     buttoncreatehw.lift()
     root.update()
 
@@ -601,7 +676,7 @@ def hand_in():
     global currentstatus
     global currentid
     currentstatus = hw.getTodos(myprinthwurl=printhwurl, taskid=currentid)
-    taskstatus = hw.handin(classtaskid=currentstatus[0], myprinthwurl=printhwurl, status=currentstatus[1])
+    taskstatus = hw.handIn(classtaskid=currentstatus[0], myprinthwurl=printhwurl, status=currentstatus[1])
     if taskstatus == True:
         buttonhandin.configure(text = "Withdraw Assignment")
         root.update()
@@ -617,9 +692,7 @@ def themecallback():
 
     if s2config["currentTheme"] == "Light":
         ctk.set_appearance_mode("Dark")
-
-        icon = PhotoImage(file = dir + "/Assets/Dark.png")
-        root.iconphoto(True, icon)
+        root.wm_iconphoto(True, tk.PhotoImage(file = dir + "/Assets/Dark.png"))
         with open("config.yaml", "w") as conf:
             s2config["currentTheme"] = "Dark"
             yaml.safe_dump(s2config, conf)        
@@ -629,8 +702,7 @@ def themecallback():
     else:
         ctk.set_appearance_mode("Light")
         
-        icon = PhotoImage(file = dir + "/Assets/Light.png")
-        root.iconphoto(True, icon)
+        root.wm_iconphoto(True, tk.PhotoImage(file = dir + "/Assets/Light.png"))
         with open("config.yaml", "w") as conf:
             s2config["currentTheme"] = "Light"
             yaml.safe_dump(s2config, conf)
@@ -654,56 +726,73 @@ def createcallback():
 
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 root = ctk.CTk()
-root.geometry("800x640")
+root.geometry("1024x640")
 root.title("Satchel:Two")
 root.config(bg="#ffffff")
 root.configure(fg_color=("#ffffff", "#232323"))
 root.resizable(False, False)
 if sys.platform == "win32":
     root.after(201, lambda :root.iconbitmap(dir + "/Assets/newlogowin32ico.ico"))
+if sys.platform == "darwin":
+    menubar = tk.Menu(root)
+    menubar.place()
+    root.configure(menu=menubar, title="Satchel:Two")
+    root.update()
 
 
 # Telling CTK where the assets are
+lg = ctk.CTkImage(light_image = str(dir + "/Assets/newlogolight.png"), dark_image = str(dir + "/Assets/newlogodark.png"), width=128, height=80)
+sb = ctk.CTkImage(light_image = str(dir + "/Assets/sidebarlight.png"), dark_image = str(dir + "/Assets/sidebardark.png"), width=160, height=640)
+imagelogo = ctk.CTkLabel(root, image = lg, text="", border_spacing=0, bg_color="transparent")
+imagesidebar = ctk.CTkLabel(root, image = sb,text="", border_spacing=0)
 
-lg = ctk.CTkImage(light_image = Image.open(str(dir + "/Assets/newlogolight.png")), dark_image = Image.open(str(dir + "/Assets/newlogodark.png")), size=(128,80))
-sb = ctk.CTkImage(light_image = Image.open(str(dir + "/Assets/sidebarlight.png")), dark_image = Image.open(str(dir + "/Assets/sidebardark.png")), size=(160,640))
-tb = ctk.CTkImage(light_image = Image.open(str(dir + "/Assets/toolbarlight.png")), dark_image = Image.open(str(dir + "/Assets/toolbardark.png")), size=(635,35))
-imagelogo = ctk.CTkLabel(root, image = lg, text="")
-imagesidebar = ctk.CTkLabel(root, image = sb, text="")
-imagetoolbar = ctk.CTkLabel(root, image = tb, text="")
+assignmentsframe = ctk.CTkScrollableFrame(root, width = 200, height = 546, fg_color = ("#6472CD","#31386A"), corner_radius = 12, border_color="#6472CD")
+assignmentsframe.place(x = 915, y = 360, anchor = tk.CENTER)
 
-# Exit Button
-buttonexit = ctk.CTkButton(root, text = "Exit", command = root.destroy , fg_color=("#ffffff", "#232323"), bg_color = ("#6472CD", "#444D8B"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
+# Setting up the assignment counter
+global asgnmtcounter
+asgnmtcounter = 0
+
+with open("config.yaml", "r") as conf:
+        s2config = yaml.safe_load(conf)
+        asgnmtcounter = s2config["prevAssignments"]
+        conf.close()
+
+counterframe = ctk.CTkFrame(root, width = 200, height = 76, fg_color = ("#6472CD","#31386A"), corner_radius = 12, border_color="#6472CD",)
+counterframe.place(x = 915, y = 44, anchor = tk.CENTER)
+if sys.platform != "darwin":
+    assignmentcounter = ctk.CTkLabel(counterframe, text = ("Assignments:", asgnmtcounter), fg_color=("#ffffff", "#232323"), bg_color = "transparent", width = 180, height = 60, corner_radius = 6, font = ctk.CTkFont(family="SF Pro Rounded Regular", size=20))
+else:
+    assignmentcounter = ctk.CTkLabel(counterframe, text = ("Assignments:", asgnmtcounter), fg_color=("#ffffff", "#232323"), bg_color = "transparent", width = 180, height = 60, corner_radius = 6, font = ctk.CTkFont(family="SF Pro Rounded Regular", size=20))
+assignmentcounter.place(x = 100, y = 38, anchor = tk.CENTER)
+
+root.update()
+
 # Assignments Button
-buttonassignments = ctk.CTkButton(root, text = "Fetch Assignments", command = assignments, fg_color=("#ffffff", "#232323"), bg_color = ("#8A92E9", "#31386A"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
-# Accounts Button
-buttonaccount = ctk.CTkButton(root, text = "Log Out", command = lambda: login(startup=False), fg_color=("#ffffff", "#232323"), bg_color = ("#8A92E9", "#444D8B"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
+buttonassignments = ctk.CTkButton(root, state = "normal", text = "Fetch Assignments", command = assignments, fg_color=("#ffffff", "#232323"), bg_color = ("#8A92E9", "#31386A"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
 # About Button
-buttonabout = ctk.CTkButton(root, text = "Settings", command = openSettings, fg_color=("#ffffff", "#232323"), bg_color = ("#8A92E9", "#31386A"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
+buttonabout = ctk.CTkButton(root, text = "Settings", command = openSettings, fg_color=("#ffffff", "#232323"), bg_color = ("#6472CD", "#444D8B"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
 # Theme Toggle button
-buttonthemetoggle = ctk.CTkButton(root, text = "Change Theme", command = themecallback, fg_color=("#ffffff", "#232323"), bg_color = ("#6472CD", "#31386A"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
+buttonthemetoggle = ctk.CTkButton(root, text = "Change Theme", command = themecallback, fg_color=("#ffffff", "#232323"), bg_color = ("#6472CD", "#444D8B"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
 # Hand in button
-buttonhandin = ctk.CTkButton(root, text = "Hand In", command = hand_in, fg_color=("#ffffff", "#232323"), bg_color = ("#6472CD", "#444D8B"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
+buttonhandin = ctk.CTkButton(root, text = "Hand In", command = hand_in, fg_color=("#ffffff", "#232323"), bg_color = ("#8A92E9", "#31386A"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
 # Go to Satchel:One button
-buttonsatchelone = ctk.CTkButton(root, text = "View on Satchel:One", command = onecallback, fg_color=("#ffffff", "#232323"), bg_color = ("#6472CD", "#444D8B"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
+buttonsatchelone = ctk.CTkButton(root, text = "View on Satchel:One", command = onecallback, fg_color=("#ffffff", "#232323"), bg_color = ("#6472CD", "#31386A"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
 # Homework Creation button
-buttoncreatehw = ctk.CTkButton(root, text = "Create Assignment", command = createcallback, fg_color=("#ffffff", "#232323"), bg_color = ("#6472CD", "#444D8B"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
+buttoncreatehw = ctk.CTkButton(root, text = "Create Assignment", command = createcallback, fg_color=("#ffffff", "#232323"), bg_color = ("#6472CD", "#3F367A"), hover_color = ("#F0EEE5", "#232323"), text_color = ("#232323", "#ffffff"))
 buttoncreatehw.configure(state = "disabled")
 
 # Placing defined widgets
 
-imagesidebar.place(x = 80, y = 320, anchor = CENTER)
-imagelogo.place(x = 80, y = 60, anchor = CENTER)
+imagesidebar.place(x = 80, y = 320, anchor = tk.CENTER)
+imagelogo.place(x = 80, y = 60, anchor = tk.CENTER)
 imagelogo.lift() # Simply here so the logo displays over the sidebar
-imagetoolbar.place(x = 475, y = 616, anchor = CENTER)
-buttonassignments.place(x = 80, y = 140, anchor = CENTER)
-buttonaccount.place(x = 80, y = 575, anchor = CENTER)
-buttonabout.place(x = 80, y = 180, anchor = CENTER)
-buttonsatchelone.place(x = 450, y = 616, anchor = CENTER)
-buttonhandin.place(x = 600, y = 616, anchor = CENTER)
-buttoncreatehw.place(x = 300, y = 616, anchor = CENTER)
-buttonthemetoggle.place(x = 80, y = 220, anchor = CENTER)
-buttonexit.place(x = 80, y = 615, anchor = CENTER)
+buttonassignments.place(x = 80, y = 140, anchor = tk.CENTER)
+buttonabout.place(x = 80, y = 612, anchor = tk.CENTER)
+buttonsatchelone.place(x = 80, y = 204, anchor = tk.CENTER)
+buttonhandin.place(x = 80, y = 172, anchor = tk.CENTER)
+buttoncreatehw.place(x = 80, y = 236, anchor = tk.CENTER)
+buttonthemetoggle.place(x = 80, y = 580, anchor = tk.CENTER)
 
 # Other stuff that needs configuring
 
@@ -714,11 +803,6 @@ robototitle = ctk.CTkFont(family="Roboto", size=28)
 # Disabling while on landing page
 buttonsatchelone.configure(state = "disabled")
 buttonhandin.configure(state = "disabled")
-# For some reason, customtkinter refuses to raise this button under any circumstances
-# Unless it's in a function. I have no clue why.
-def whydoesntthisworknormally():
-    buttoncreatehw.lift()
-buttoncreatehw.lift()
 
 # Calling the login prompt from startup
 
@@ -731,16 +815,21 @@ minute = int(time.strftime("%M"))
 time = (str(hour), ":", str(minute))
 if hour < 12:
     greet = "Good Morning"
-elif hour >= 12 and not hour > 17:
+elif hour >= 12 and not hour > 16:
     greet = "Good Afternoon"
 else:
     greet = "Good Evening"
 
-if sys.platform == "win32" or sys.platform == "linux":
-    greeting = ctk.CTkLabel(root, text = greet + ", " + str(forename), font = robototitle)
+if testmode != True:
+    if sys.platform == "win32" or sys.platform == "linux":
+        greeting = ctk.CTkLabel(root, text = greet + ", " + str(forename), font = robototitle)
+    else:
+        greeting = ctk.CTkLabel(root, text = greet + ", " + str(forename), font = sfprotitle)
 else:
-    greeting = ctk.CTkLabel(root, text = greet + ", " + str(forename), font = sfprotitle)
+    greeting = ctk.CTkLabel(root, text = greet, font = sfprotitle)
+
 greeting.place(x = 165, y = 40)
+root.update()
 
 # Initialising theme and HTML viewer
 
@@ -755,12 +844,22 @@ def open_link_external(hyperlink):
     webbrowser.open(hyperlink)
     return "break"
 
+# HTML Assignment viewer powered by TKinterweb-TKHTML
+
 global htmlviewer
 htmlviewer = HtmlFrame(root, messages_enabled=False, javascript_enabled=True, images_enabled=True, zoom=htmlscale, on_link_click=open_link_external)
-htmlviewer.place(x = 475, y = 300, height= 580, width = 630, anchor=CENTER)
+htmlviewer.place(x = 485, y = 320, height = 620, width = 640, anchor=tk.CENTER)
+forceFont = """
+* {
+    font-family: "SF Pro Text", Roboto, sans-serif !important;
+    font-size: 14px !important;
+}
+"""
+htmlviewer.bind("<<DoneLoading>>", lambda event: htmlviewer.add_css(forceFont))
 htmlviewer.load_url("about:blank")
 htmlviewer.lower()
 
+# Getting the config to set the theme initally
 
 with open("config.yaml", "r") as conf:
     s2config = yaml.safe_load(conf)
@@ -769,8 +868,7 @@ with open("config.yaml", "r") as conf:
         ctk.set_appearance_mode("Dark")
         htmlviewer.configure(dark_theme_enabled = True)
         htmlviewer.reload()
-        icon = PhotoImage(file = dir + "/Assets/Dark.png")
-        root.iconphoto(True, icon)
+        root.wm_iconphoto(True, tk.PhotoImage(file = dir + "/Assets/Dark.png"))
         with open("config.yaml", "w") as conf:
             s2config["currentTheme"] = "Dark"
             yaml.safe_dump(s2config, conf)
@@ -780,8 +878,7 @@ with open("config.yaml", "r") as conf:
         ctk.set_appearance_mode("Light")
         htmlviewer.configure(dark_theme_enabled = False)
         htmlviewer.reload()
-        icon = PhotoImage(file = dir + "/Assets/Light.png")
-        root.iconphoto(True, icon)
+        root.wm_iconphoto(True, tk.PhotoImage(file = dir + "/Assets/Light.png"))
         with open("config.yaml", "w") as conf:
             s2config["currentTheme"] = "Light"
             yaml.safe_dump(s2config, conf)
@@ -789,6 +886,14 @@ with open("config.yaml", "r") as conf:
         htmlviewer.reload()
     conf.close()
 
-whydoesntthisworknormally()
+buttonassignments.configure(state="normal")
+
+if sys.platform == "win32" or sys.platform == "linux":
+    welcomeToast = ctk.CTkToast(None, title = "Satchel:Two", text = "Welcome back to Satchel:Two!", fg_color=("#ffffff", "#232323"), fg_color_header="#6472CD", duration=5000) 
+else:
+    welcomeToast = ctk.CTkToast(None, title = "Satchel:Two", text = "Welcome back to Satchel:Two!", fg_color=("#ffffff", "#232323"), fg_color_header="#6472CD", duration=5000, anchor="ne") 
+welcomeToast.show()
 
 root.mainloop()
+
+print("See you later!")

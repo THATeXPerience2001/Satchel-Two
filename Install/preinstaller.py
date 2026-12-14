@@ -15,6 +15,12 @@ projfile = os.path.realpath(__file__)
 dir = os.path.dirname(projfile)
 dir = str(dir)
 
+# Clearing the screen
+if sys.platform == "win32":
+    os.system("cls")
+else:
+    os.system("clear")
+
 # Prepping the installer
 
 print()
@@ -69,8 +75,6 @@ if pyvermaj >= 3:
 else:
     pyOK = False
 pyver = (str(pyvermaj) + "." + str(pyvermin) + "." + str(pyverpch))
-
-
 
 print("SYSTEM SUMMARY ================ ")
 if pyOK == False:
@@ -134,13 +138,31 @@ print()
 
 if systemOK == True:
     print("Your system has passed the initial tests and can continue to the second step of installation.")
+    print()
     time.sleep(1)
-    if sys.platform == "darwin" or "linux":
-        print("However, MacOS and Linux systems will install the required libraries using --break-system-packages.")
-        print("This hasn't been reported to be an issue, but this is a very subtle warning!")
+    if sys.platform != "win32":
+        if hasattr(sys, 'real_prefix') or (hasattr(sys, 'base_prefix') and sys.base_prefix != sys.prefix):
+            print("Virtual Environment established. Ready to proceed.")
+        else:
+            print("You appear to be on a Non-Windows system. The installer")
+            print("Will create a Virtual Environment and exit.")
+            print()
+            print("Please run:")
+            print("source ~/S2/bin/activate")
+            print("Then (Change downloads directory if neccesary):")
+            print("python3 ~/Downloads/preinstaller.py" )
+            print("")
+            os.system("python3 -m venv ~/S2")
+            exit()
+
 else:
     print("Your system has failed the tests above. The installation cannot continue.")
     exit()
+
+print()
+print("More things to note:")
+print("1. Tk/Tcl 9.x support is EXPERIMENTAL!! Expect issues!")
+print("2. DPI Scaling is just broken, so non-native scales will look blurry.")
 
 print()
 passed1 = str(input("Would you like to continue? Y/N : "))
@@ -151,11 +173,11 @@ if passed1 != "Y":
 print()
 print("STAGE 2: Installing Libraries...")
 
-## Yeah, I'm not sure how to use VENV's properly yet
+## Getting libraries installed, now with VENV support!
 
 try: 
     if sys.platform == "win32":
-        os.system("pip install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org customtkinter") # Python 3.7
+        os.system("pip install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org custom2kinter") # Python 3.9
         os.system("pip install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org icalendar") # Python 3.10
         os.system("pip install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org pillow") # Python 3.10
         os.system("pip install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org pandas") # Python 3.11
@@ -163,13 +185,13 @@ try:
         os.system("pip install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org tkinterweb[recommended]") # Python 3.2
         os.system("pip install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org PyYAML") # Python 3.8
     else:
-        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org customtkinter --break-system-packages")
-        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org icalendar --break-system-packages")
-        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org pillow --break-system-packages")
-        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org pandas --break-system-packages")
-        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org requests --break-system-packages")
-        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org tkinterweb[recommended] --break-system-packages")
-        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org PyYAML --break-system-packages")
+        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org custom2kinter")
+        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org icalendar")
+        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org pillow")
+        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org pandas")
+        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org requests")
+        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org tkinterweb[recommended]")
+        os.system("pip3 install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org PyYAML")
 
 
 except Exception as e:
@@ -181,15 +203,21 @@ print("")
 print("Library install complete!")
 print("Satchel:Two is now ready to install!")
 
-if sys.platform == "linux":
-    print("Since you are running Linux, this script can also download and setup Satchel:Two automatically.")
-    print("Please make sure you have Git and Pip installed first for your respective distro.")
-    autoinstall = input("Are you sure these are installed? Y/N: ")
+if sys.platform == "linux" or sys.platform == "darwin":
+    time.sleep(1)
+    print("Since you are running Linux (or MacOS optionally), this script")
+    print("can also download and setup Satchel:Two automatically.")
+    print("Please make sure you have Git installed first for your respective distro.")
+    print()
+    autoinstall = input("Are you sure Git is installed? Y/N: ")
     if autoinstall == "Y":
         print("STAGE 3: Preparing automatic install...")
-        os.system("cd ~ && git clone --recursive https://github.com/THATeXPerience2001/Satchel-Two.git")
+        os.system("cd ~ && git clone --recursive https://github.com/THATeXPerience2001/Satchel-Two.git ~/S2/temp")
+        os.system("mv ~/S2/temp/* ~/S2")
+        os.system("rm -rf ~/S2/temp")
+        os.system("chmod +x ~/S2/SatchelTwo.sh")
         print("Installation finished!")
-        print("To start, simply run: cd ~/Satchel-Two/ && python3 gui.py")
+        print("To start, simply run: sh ~/S2/SatchelTwo.sh")
         print("Thank you for installing Satchel:Two!")
         exit()
     else:
