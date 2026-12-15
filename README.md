@@ -32,7 +32,8 @@ If you want a written guide: [https://github.com/THATeXPerience2001/Satchel-Two/
 
 - Uses under 128 Megabytes of RAM on average across all platforms. For a comparison; Supermium 144.0 with uBlock Origin Lite and just Satchel:One open uses about 320 Megabytes
 - Fetches 30 assignments with 10Mbps Wi-Fi in under 6 seconds, fetches with no changes are instantaneous.
-- Works on Windows 7 - 11, MacOS 10.13 - 27 (ARM and X86_64) and basically any Linux distro that runs Python 3.15 or newer
+- Works on Windows 8.1 - 11 (x86_64), MacOS 10.13 - 27 (ARM64 and x86_64) and basically any Linux (x86_64 and ARM64) distro that runs Python 3.13 or newer
+- Legacy versions support Windows XP - 7 (x86-64)
 - Has ZERO private telemetry data WHATSOEVER, this program tracks nothing!
 
 ## I want a deeper explanation.
